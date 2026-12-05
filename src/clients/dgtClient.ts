@@ -7,7 +7,13 @@ import type {
   ExchangeRateClient,
   ExchangeRateResult,
 } from "../types/base.js";
-import { RATE_CACHE_TTL_MS } from "../constants/base.js";
+import { CurrencyCode, RateProvider } from "../types/base.js";
+import {
+  COSTA_RICA_TIME_ZONE,
+  HTTP_STATUS_TOO_MANY_REQUESTS,
+  ISO_DATE_LOCALE,
+  RATE_CACHE_TTL_MS,
+} from "../constants/base.js";
 import { DGT_BASE_URL } from "../constants/dgt.js";
 import { ClientLogger } from "./clientLogger.js";
 
@@ -86,8 +92,8 @@ export class DgtClient implements ExchangeRateClient {
    * @returns The current date in `YYYY-MM-DD` format.
    */
   private getCostaRicaToday(): string {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Costa_Rica",
+    return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
+      timeZone: COSTA_RICA_TIME_ZONE,
     }).format(new Date());
   }
 
@@ -221,8 +227,10 @@ export class DgtClient implements ExchangeRateClient {
       status: response.status,
     });
 
-    if (response.status === 429) {
-      throw new Error("Rate limit exceeded on DGT API (HTTP 429). Try again shortly.");
+    if (response.status === HTTP_STATUS_TOO_MANY_REQUESTS) {
+      throw new Error(
+        `Rate limit exceeded on DGT API (HTTP ${String(HTTP_STATUS_TOO_MANY_REQUESTS)}). Try again shortly.`
+      );
     }
 
     if (!response.ok) {
@@ -236,9 +244,9 @@ export class DgtClient implements ExchangeRateClient {
       const data = this.parseCurrentResponse(payload);
       result = {
         date: data.venta?.fecha ?? data.compra?.fecha ?? this.getCostaRicaToday(),
-        currency: "USD",
-        targetCurrency: "CRC",
-        provider: "dgt",
+        currency: CurrencyCode.USD,
+        targetCurrency: CurrencyCode.CRC,
+        provider: RateProvider.DGT,
         bid: this.extractNumericRate(data.compra),
         selling: this.extractNumericRate(data.venta),
       };
@@ -259,9 +267,9 @@ export class DgtClient implements ExchangeRateClient {
 
       result = {
         date: entry.fecha ?? date,
-        currency: "USD",
-        targetCurrency: "CRC",
-        provider: "dgt",
+        currency: CurrencyCode.USD,
+        targetCurrency: CurrencyCode.CRC,
+        provider: RateProvider.DGT,
         bid: this.extractNumericRate(entry.compra),
         selling: this.extractNumericRate(entry.venta),
       };

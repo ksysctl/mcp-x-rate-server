@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { z } from "zod";
-import type { RateConfiguration, RateProvider } from "../types/base.js";
+import { RateProvider } from "../types/base.js";
+import type { RateConfiguration } from "../types/base.js";
 
-const providerSchema = z.enum(["dgt", "bccr"]);
+const providerSchema = z.enum(RateProvider);
 
 const configurationShape = {
   debug: z.boolean().default(false),

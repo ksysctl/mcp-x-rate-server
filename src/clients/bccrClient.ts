@@ -1,5 +1,15 @@
-import { BCCR_BASE_URL } from "../constants/bccr.js";
-import { RATE_CACHE_TTL_MS } from "../constants/base.js";
+import {
+  BCCR_API_LANGUAGE,
+  BCCR_BASE_URL,
+  BCCR_USD_CRC_BID_INDICATOR_ID,
+  BCCR_USD_CRC_SELLING_INDICATOR_ID,
+} from "../constants/bccr.js";
+import {
+  COSTA_RICA_TIME_ZONE,
+  HTTP_STATUS_TOO_MANY_REQUESTS,
+  ISO_DATE_LOCALE,
+  RATE_CACHE_TTL_MS,
+} from "../constants/base.js";
 import type {
   BccrIndicatorData,
   BccrSeriesPoint,
@@ -9,6 +19,7 @@ import type {
   ExchangeRateClient,
   ExchangeRateResult,
 } from "../types/base.js";
+import { CurrencyCode, RateProvider } from "../types/base.js";
 import { ClientLogger } from "./clientLogger.js";
 
 /**
@@ -46,8 +57,10 @@ export class BccrClient implements ExchangeRateClient {
   public constructor(options: BccrClientOptions = {}) {
     this.baseUrl = options.baseUrl ?? BCCR_BASE_URL;
     this.token = options.token ?? process.env.BCCR_API_TOKEN?.trim() ?? "";
-    this.bidIndicatorId = options.bidIndicatorId ?? 317;
-    this.sellingIndicatorId = options.sellingIndicatorId ?? 318;
+    this.bidIndicatorId =
+      options.bidIndicatorId ?? BCCR_USD_CRC_BID_INDICATOR_ID;
+    this.sellingIndicatorId =
+      options.sellingIndicatorId ?? BCCR_USD_CRC_SELLING_INDICATOR_ID;
     this.logger = new ClientLogger("BccrClient", options.debug ?? false);
   }
 
@@ -170,8 +183,8 @@ export class BccrClient implements ExchangeRateClient {
    * @returns The current date in `YYYY-MM-DD` format.
    */
   private getCostaRicaToday(): string {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Costa_Rica",
+    return new Intl.DateTimeFormat(ISO_DATE_LOCALE, {
+      timeZone: COSTA_RICA_TIME_ZONE,
     }).format(new Date());
   }
 
@@ -197,7 +210,7 @@ export class BccrClient implements ExchangeRateClient {
     url.search = new URLSearchParams({
       fechaInicio: apiDate,
       fechaFin: apiDate,
-      idioma: "ES",
+      idioma: BCCR_API_LANGUAGE,
     }).toString();
 
     this.logger.debug("Requesting indicator", {
@@ -218,8 +231,10 @@ export class BccrClient implements ExchangeRateClient {
       status: response.status,
     });
 
-    if (response.status === 429) {
-      throw new Error("Rate limit exceeded on BCCR API (HTTP 429). Try again shortly.");
+    if (response.status === HTTP_STATUS_TOO_MANY_REQUESTS) {
+      throw new Error(
+        `Rate limit exceeded on BCCR API (HTTP ${String(HTTP_STATUS_TOO_MANY_REQUESTS)}). Try again shortly.`
+      );
     }
 
     if (!response.ok) {
@@ -311,9 +326,9 @@ export class BccrClient implements ExchangeRateClient {
     ]);
     const result: ExchangeRateResult = {
       date: requestedDate,
-      currency: "USD",
-      targetCurrency: "CRC",
-      provider: "bccr",
+      currency: CurrencyCode.USD,
+      targetCurrency: CurrencyCode.CRC,
+      provider: RateProvider.BCCR,
       bid,
       selling,
     };
