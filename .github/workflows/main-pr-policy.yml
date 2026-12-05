@@ -13,17 +13,33 @@ jobs:
     name: Validate main PR source
     runs-on: ubuntu-latest
     steps:
-      - name: Allow release branches and Release Please
+      - name: Validate release source and title
         uses: actions/github-script@v8
         with:
           script: |
             const head = context.payload.pull_request.head.ref;
+            const title = context.payload.pull_request.title;
             const releaseBranch = /^release\/v\d+\.\d+\.\d+$/.exec(head);
-            const allowed = releaseBranch !== null ||
-              head.startsWith("release-please--");
+            const releasePleaseBranch = head.startsWith("release-please--");
+            const allowed = releaseBranch !== null || releasePleaseBranch;
 
             if (!allowed) {
               core.setFailed(
                 `Pull requests to main must use a release/ branch or a Release Please branch; received "${head}".`
+              );
+            }
+
+            const releaseTitle =
+              /^(feat|fix|perf|revert)(\([^)]+\))?!?: .+\S.*$/;
+            const breakingTitle =
+              /^[a-z][a-z0-9-]*(\([^)]+\))?!: .+\S.*$/;
+
+            if (
+              releaseBranch &&
+              !releaseTitle.test(title) &&
+              !breakingTitle.test(title)
+            ) {
+              core.setFailed(
+                `Release branch PR titles must use a releasable Conventional Commit format; received "${title}".`
               );
             }

@@ -12,6 +12,7 @@ When this skill is invoked:
 3. **Follow the release PR flow**:
    - Small feature and fix changes must be reviewed and merged into the active `release/vMAJOR.MINOR.PATCH` branch, not directly into `main`.
    - The release PR itself must have `release/vMAJOR.MINOR.PATCH` as its source and `main` as its base.
+   - Use a releasable Conventional Commit title for that PR (`feat:`, `fix:`, `perf:`, `revert:`, or a breaking-change `!` title); Release Please parses the merge commit title and the main PR policy enforces this format.
    - Do not enable or assume auto-merge. The release PR is merged into `main` manually.
 4. **Determine the next release version from `main`**:
    - Fetch `origin/main` and read the package version from that exact ref:
@@ -35,6 +36,6 @@ When this skill is invoked:
    - Commit using **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
 8. **Push and create PR**:
    - Push the branch with `git push -u origin <branch-name>`.
-   - If GitHub CLI (`gh`) is installed and authenticated, open a PR with the `release` label: `gh pr create --base main --head <branch-name> --label release --fill` (or a clear title and summary body).
+   - If GitHub CLI (`gh`) is installed and authenticated, open a PR with the `release` label and a releasable Conventional Commit title that reflects the release changes, for example `fix: release vMAJOR.MINOR.PATCH` or `feat: release vMAJOR.MINOR.PATCH`.
    - Explicitly disable auto-merge and do not run `gh pr merge`.
    - Otherwise, output the direct GitHub compare URL for `main...<branch-name>` so the user can open the PR in one click.
