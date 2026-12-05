@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+## [1.7.5](https://github.com/ksysctl/mcp-x-rate-server/compare/v1.7.0...v1.7.5) (2026-12-05)
+
+### Features
+
+- Add explicit behavioral annotations to the `get_usd_crc_rate` MCP tool.
+- Add npm package metadata and automated Release Please/npm publishing workflow.
+
+### Changed
+
+- Centralize currency, provider, date, rate-limit, and BCCR API identifiers.
+- Route feature and fix pull requests through the active release branch and keep release PR merges manual.
+- Standardize Release Please tags to `v<version>` and shorten generated release PR titles.
+- Synchronize `skills/dgt-x-rate/SKILL.md` with package releases.
+- Protect `main` and require `release/*` or Release Please PR sources.
+- Publish GitHub releases directly when versioned release branches merge.
+- Improve MCP end-to-end test coverage and ESLint configuration.
+
+### Fixed
+
+- Restrict automated releases to authorized release branch or Release Please merges.
+- Build release output before publishing and allow manual retries for an existing release tag.
+
+### Documentation
+
+- Add a `create-pr` skill for creating regular pull requests.
+
 ## [1.7.0](https://github.com/ksysctl/mcp-x-rate-server/compare/v1.4.3...v1.7.0) (2026-12-05)
 
 
@@ -91,30 +119,6 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 ### Bug Fixes
 
 * use default Release Please config filename ([#7](https://github.com/ksysctl/mcp-x-rate-server/issues/7)) ([082bc23](https://github.com/ksysctl/mcp-x-rate-server/commit/082bc231058dddafb3a05bbfa01d23af37037779))
-
-## [Unreleased]
-
-### Added
-
-- Add explicit behavioral annotations to the `get_usd_crc_rate` MCP tool.
-- Add a `create-pr` skill for creating regular pull requests.
-- Add npm package metadata and automated Release Please/npm publishing workflow.
-
-### Changed
-
-- Centralize currency, provider, date, rate-limit, and BCCR API identifiers.
-- Route feature and fix pull requests through the active release branch and keep release PR merges manual.
-- Standardize Release Please tags to `v<version>` and shorten generated release PR titles.
-- Synchronize `skills/dgt-x-rate/SKILL.md` with package releases.
-- Protect `main` and require `release/*` or Release Please PR sources.
-
-### Fixed
-
-- Run Release Please only after authorized release branch or Release Please merges.
-- Build release output before publishing and allow manual retries for an existing release tag.
-- Add deterministic end-to-end MCP coverage for stdio initialization, tool discovery, and tool invocation.
-- Use ESLint `defineConfig()` and `globalIgnores()` for the supported flat configuration API.
-- Detect requested release versions from `release/vMAJOR.MINOR.PATCH` branch names and pass them to Release Please.
 
 ## [1.0.0] - 2026-11-22
 

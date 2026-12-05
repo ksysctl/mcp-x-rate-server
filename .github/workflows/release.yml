@@ -20,8 +20,8 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
-      release_created: ${{ steps.release.outputs.release_created || 'false' }}
-      tag_name: ${{ steps.release.outputs.tag_name || '' }}
+      release_created: ${{ steps.release-from-branch.outputs.release_created || steps.release.outputs.release_created || 'false' }}
+      tag_name: ${{ steps.release-from-branch.outputs.tag_name || steps.release.outputs.tag_name || '' }}
     steps:
       - name: Check out merge commit
         uses: actions/checkout@v7
@@ -84,19 +84,35 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Create release PR with branch version
+      - name: Create GitHub release from release branch
+        id: release-from-branch
         if: steps.release-source.outputs.authorized == 'true' && steps.release-source.outputs.version != ''
+        uses: actions/github-script@v8
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_VERSION: ${{ steps.release-source.outputs.version }}
-        run: |
-          npx --yes release-please release-pr \
-            --token "$GH_TOKEN" \
-            --repo-url ksysctl/mcp-x-rate-server \
-            --target-branch main \
-            --config-file release-please-config.json \
-            --manifest-file .release-please-manifest.json \
-            --release-as "$RELEASE_VERSION"
+        with:
+          script: |
+            const version = process.env.RELEASE_VERSION;
+            const packageVersion = JSON.parse(
+              require("node:fs").readFileSync("package.json", "utf8")
+            ).version;
+            if (packageVersion !== version) {
+              throw new Error(
+                `Release branch version ${version} does not match package.json version ${packageVersion}`
+              );
+            }
+
+            const tagName = `v${version}`;
+            const release = await github.rest.repos.createRelease({
+              ...context.repo,
+              tag_name: tagName,
+              target_commitish: context.sha,
+              name: tagName,
+              generate_release_notes: true,
+            });
+
+            core.setOutput("release_created", "true");
+            core.setOutput("tag_name", release.data.tag_name);
 
   publish:
     needs: release-please
