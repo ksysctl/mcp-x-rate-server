@@ -2,15 +2,26 @@ import type {
   DgtCurrentResponse,
   DgtHistoricEntry,
   DgtRateItem,
+} from "../types/dgt.js";
+import type {
+  ExchangeRateClient,
   ExchangeRateResult,
-} from "./types.js";
-import { DGT_BASE_URL, DGT_CACHE_TTL_MS } from "./constants.js";
+} from "../types/base.js";
+import { RATE_CACHE_TTL_MS } from "../constants/base.js";
+import { DGT_BASE_URL } from "../constants/dgt.js";
 
 /**
  * Client for fetching and caching current or historical USD/CRC exchange rates.
  */
-export class DgtClient {
+export class DgtClient implements ExchangeRateClient {
   private readonly cache = new Map<string, { expiresAt: number; data: ExchangeRateResult }>();
+
+  /**
+   * Creates a DGT client using the configured API base URL.
+   *
+   * @param baseUrl - Optional DGT API base URL, primarily for configuration and tests.
+   */
+  public constructor(private readonly baseUrl: string = DGT_BASE_URL) {}
 
   private isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -108,8 +119,8 @@ export class DgtClient {
     }
 
     const url = date
-      ? `${DGT_BASE_URL}/indicadores/tc/dolar/historico?d=${encodeURIComponent(date)}&h=${encodeURIComponent(date)}`
-      : `${DGT_BASE_URL}/indicadores/tc/dolar`;
+      ? `${this.baseUrl}/indicadores/tc/dolar/historico?d=${encodeURIComponent(date)}&h=${encodeURIComponent(date)}`
+      : `${this.baseUrl}/indicadores/tc/dolar`;
 
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
@@ -158,7 +169,7 @@ export class DgtClient {
       };
     }
 
-    this.cache.set(cacheKey, { expiresAt: Date.now() + DGT_CACHE_TTL_MS, data: result });
+    this.cache.set(cacheKey, { expiresAt: Date.now() + RATE_CACHE_TTL_MS, data: result });
 
     return result;
   }

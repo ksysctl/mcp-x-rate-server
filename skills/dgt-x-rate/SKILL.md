@@ -2,23 +2,23 @@
 name: dgt-x-rate
 description: >-
   Fetches Costa Rica's official USD to CRC exchange rates, including bid
-  (compra) and selling (venta), from the Ministerio de Hacienda / DGT public
-  API for accounting, Hacienda electronic invoicing (v4.3/v4.4), and currency
-  conversion.
+  (compra) and selling (venta), from the configured Ministerio de Hacienda /
+  DGT or BCCR API for accounting, Hacienda electronic invoicing (v4.3/v4.4),
+  and currency conversion.
 # x-release-please-start-version
 version: "1.6.0"
 # x-release-please-end
 metadata:
   requirements: "Requires the dgt-x-rate-mcp MCP server, launched with npx -y dgt-x-rate-mcp."
-  outbound_http: "Requests are made solely to https://api.hacienda.go.cr."
+  outbound_http: "Requests go only to the configured DGT and/or BCCR API endpoints."
 ---
 
 # Costa Rica USD/CRC exchange rate
 
 Use the `get_usd_crc_rate` tool from the `dgt-x-rate-mcp` MCP server to retrieve
-official USD-to-CRC rates. The tool returns the DGT bid (`compra`) and selling
-(`venta`) rates as CRC per USD. Do not estimate, recalculate, or substitute
-unofficial rates.
+official USD-to-CRC rates. The tool returns the configured provider's bid
+(`compra`) and selling (`venta`) rates as CRC per USD. Do not estimate,
+recalculate, or substitute unofficial rates.
 
 ## Set up the MCP server
 
@@ -36,9 +36,11 @@ npx:
 }
 ```
 
-The server uses stdio for MCP communication. Its rate requests go to
-`https://api.hacienda.go.cr` only. Do not configure `DGT_BASE_URL` to point to a
-different host.
+The server uses stdio for MCP communication. Provider selection, fallback
+behavior, and endpoint URLs are controlled by `config/rate-config.json` or its
+`MCP_RATE_CONFIG_PATH` replacement. BCCR requires a Bearer token in the
+`BCCR_API_TOKEN` environment variable; keep the token out of configuration
+files and source control.
 
 ### VS Code (GitHub Copilot)
 
@@ -110,8 +112,10 @@ name the server/tool explicitly.
 
 ## Interpret and apply the rates
 
-- `bid` is the DGT `compra` rate: the CRC amount at which dollars are bought.
-- `selling` is the DGT `venta` rate: the CRC amount at which dollars are sold.
+- `bid` is the configured provider's `compra` rate: the CRC amount at which
+  dollars are bought.
+- `selling` is the configured provider's `venta` rate: the CRC amount at which
+  dollars are sold.
 - For a USD electronic invoice submitted to Hacienda, use the official
   reference selling (`venta`) rate applicable to the invoice date as the
   conversion reference. Do not use `bid` in its place. Confirm invoice-version

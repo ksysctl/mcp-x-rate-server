@@ -1,0 +1,17 @@
+{
+  "primary": "dgt",
+  "fallback": {
+    "enabled": false,
+    "provider": "bccr"
+  },
+  "clients": {
+    "dgt": {
+      "baseUrl": "https://api.hacienda.go.cr"
+    },
+    "bccr": {
+      "baseUrl": "https://apim.bccr.fi.cr/SDDE/api/Bccr.Ge.SDDE.Publico.Indicadores.API",
+      "bidIndicatorId": 317,
+      "sellingIndicatorId": 318
+    }
+  }
+}

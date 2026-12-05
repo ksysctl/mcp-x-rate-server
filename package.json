@@ -19,6 +19,7 @@
   "type": "module",
   "files": [
     "build/",
+    "config/rate-config.json",
     "README.md",
     "LICENSE"
   ],

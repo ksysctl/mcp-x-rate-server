@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
-import { DgtClient, dgtClient } from "../src/dgtClient.js";
+import { DgtClient, dgtClient } from "../src/clients/dgtClient.js";
 import { handleGetUsdToCrcRate } from "../src/helpers/getUsdToCrcRate.js";
 
 void describe("dgtClient", () => {

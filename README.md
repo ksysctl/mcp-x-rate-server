@@ -1,11 +1,12 @@
 # dgt-x-rate-mcp
 
-A Model Context Protocol (MCP) server built with TypeScript that fetches official USD to CRC (Costa Rican Colón) bid (*compra*) and selling (*venta*) exchange rates from Costa Rica's DGT / Ministerio de Hacienda public API (`https://api.hacienda.go.cr`).
+A Model Context Protocol (MCP) server built with TypeScript that fetches official USD to CRC (Costa Rican Colón) bid (*compra*) and selling (*venta*) exchange rates from Costa Rica's DGT / Ministerio de Hacienda and BCCR APIs.
 
 ## Features
 
 - **Current & Historical Rates**: Retrieves today's USD/CRC exchange rate or looks up any historical date (`YYYY-MM-DD`).
-- **Built-in Caching**: Each `DgtClient` instance uses a 15-minute in-memory TTL cache to prevent redundant API calls and stay well within Hacienda's rate limits (20 req/s burst, 10 req/s sustained).
+- **Provider Selection & Failover**: Uses the configured primary provider and can optionally fail over to the other provider.
+- **Built-in Caching**: Each provider client uses a 15-minute in-memory TTL cache to avoid redundant API calls.
 - **Timezone-Aware**: Defaults to Costa Rica local time (`America/Costa_Rica`) when resolving current dates.
 - **Strict TypeScript**: Built with ES modules, Zod schema validation, ESLint (`strictTypeChecked`), and Node's native test runner.
 
@@ -54,13 +55,15 @@ included in the published npm package.
 
 ## Upstream API Reference
 
-This server wraps the exchange rate endpoints documented in the [Ministerio de Hacienda API Documentation](https://api.hacienda.go.cr/docs):
+This server supports the exchange rate endpoints documented in the [Ministerio de Hacienda API Documentation](https://api.hacienda.go.cr/docs):
 - **Current USD Rate**: `GET https://api.hacienda.go.cr/indicadores/tc/dolar`
 - **Historical USD Rate**: `GET https://api.hacienda.go.cr/indicadores/tc/dolar/historico?d=YYYY-MM-DD&h=YYYY-MM-DD`
 
 The client uses the current-rate endpoint when `date` is omitted. For a
 specific date, it uses the historical endpoint and sets both `d` and `h` to
 that same `YYYY-MM-DD` value.
+
+The BCCR provider uses the authenticated [SDDE API](https://gee.bccr.fi.cr/indicadoreseconomicos/Documentos/DocumentosMetodologiasNotasTecnicas/Estandar_API_SDDE.pdf), querying the `indicadoresEconomicos/{codigo}/series` endpoint for the configured purchase and sale indicators (defaults: 317 and 318). It sends the access token as a Bearer token and requests the same date for both indicators.
 
 ## Setup & Installation
 
@@ -186,11 +189,33 @@ Add to your `claude_desktop_config.json`:
 
 ## API Configuration
 
-Set `DGT_BASE_URL` to override the default `https://api.hacienda.go.cr` base URL.
-This is useful for local mock servers and end-to-end tests:
+Provider defaults and failover policy are stored in
+[`config/rate-config.json`](config/rate-config.json). DGT is the primary
+provider by default to preserve existing behavior; BCCR is configured as a
+disabled fallback. Set `fallback.enabled` to `true` to enable it, or change
+`primary` to `bccr` and the fallback provider to `dgt` to make BCCR primary.
+Set `MCP_RATE_CONFIG_PATH` to load a different JSON configuration file.
+
+The JSON file contains non-secret settings only. BCCR authentication is read
+from `BCCR_API_TOKEN` (empty by default), never from the committed settings
+file. Environment variables override the JSON values:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `MCP_RATE_CONFIG_PATH` | Path to an alternate provider configuration JSON file |
+| `RATE_PRIMARY_PROVIDER` | Override the primary provider (`dgt` or `bccr`) |
+| `RATE_FALLBACK_ENABLED` | Override failover setting (`true` or `false`) |
+| `RATE_FALLBACK_PROVIDER` | Override fallback provider (`dgt` or `bccr`) |
+| `DGT_BASE_URL` | Override DGT API base URL |
+| `BCCR_BASE_URL` | Override BCCR SDDE API base URL |
+| `BCCR_API_TOKEN` | BCCR Bearer token; store it in the runtime environment only |
+
+For example, to enable BCCR with DGT as a fallback:
 
 ```bash
-DGT_BASE_URL=http://127.0.0.1:3000 node build/src/index.js
+BCCR_API_TOKEN=your-token RATE_PRIMARY_PROVIDER=bccr \
+RATE_FALLBACK_PROVIDER=dgt RATE_FALLBACK_ENABLED=true \
+node build/src/index.js
 ```
 
 ## Releases

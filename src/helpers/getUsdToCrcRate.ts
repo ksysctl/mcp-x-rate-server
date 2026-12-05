@@ -1,4 +1,5 @@
-import { dgtClient } from "../dgtClient.js";
+import { dgtClient } from "../clients/dgtClient.js";
+import type { ExchangeRateClient } from "../types/base.js";
 
 /**
  * MCP-compatible result shape for the USD/CRC rate tool.
@@ -13,11 +14,15 @@ export interface RateToolResult {
  * Handles an MCP request for the current or historical USD/CRC exchange rate.
  *
  * @param date - Optional date in `YYYY-MM-DD` format.
+ * @param client - Optional configured primary/fallback rate client.
  * @returns An MCP text result, or an error result when the rate cannot be fetched.
  */
-export async function handleGetUsdToCrcRate(date?: string): Promise<RateToolResult> {
+export async function handleGetUsdToCrcRate(
+  date?: string,
+  client: ExchangeRateClient = dgtClient
+): Promise<RateToolResult> {
   try {
-    const rate = await dgtClient.getUsdToCrcRate(date);
+    const rate = await client.getUsdToCrcRate(date);
 
     return {
       content: [{ type: "text", text: JSON.stringify(rate, null, 2) }],
