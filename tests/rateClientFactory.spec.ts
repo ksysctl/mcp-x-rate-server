@@ -2,13 +2,14 @@ import { afterEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { RateClientFactory } from "../src/clients/rateClientFactory.js";
 import type { RateConfiguration } from "../src/types/base.js";
+import { RateProvider } from "../src/types/base.js";
 
 const config: RateConfiguration = {
   debug: false,
-  primary: "bccr",
+  primary: RateProvider.BCCR,
   fallback: {
     enabled: true,
-    provider: "dgt",
+    provider: RateProvider.DGT,
   },
   clients: {
     dgt: {

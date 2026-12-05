@@ -4,8 +4,8 @@ import type {
   ExchangeRateClient,
   ExchangeRateResult,
   RateConfiguration,
-  RateProvider,
 } from "../types/base.js";
+import { RateProvider } from "../types/base.js";
 import { ClientLogger } from "./clientLogger.js";
 
 /**
@@ -35,7 +35,7 @@ export class RateClientFactory {
     provider: RateProvider,
     configuration: RateConfiguration
   ): ExchangeRateClient {
-    if (provider === "dgt") {
+    if (provider === RateProvider.DGT) {
       return new DgtClient(configuration.clients.dgt.baseUrl, configuration.debug);
     }
 

@@ -3,12 +3,20 @@
  */
 export interface ExchangeRateResult {
   date: string;
-  currency: "USD";
-  targetCurrency: "CRC";
+  currency: CurrencyCode.USD;
+  targetCurrency: CurrencyCode.CRC;
   /** Provider that returned this result, including after factory fallback. */
   provider: RateProvider;
   bid: number;     // Compra
   selling: number; // Venta
+}
+
+/**
+ * ISO 4217 currency codes supported by the exchange-rate domain.
+ */
+export enum CurrencyCode {
+  USD = "USD",
+  CRC = "CRC",
 }
 
 /**
@@ -27,7 +35,10 @@ export interface ExchangeRateClient {
 /**
  * Supported upstream exchange-rate providers.
  */
-export type RateProvider = "dgt" | "bccr";
+export enum RateProvider {
+  DGT = "dgt",
+  BCCR = "bccr",
+}
 
 /**
  * Runtime settings for provider selection, fallback, URLs, and credentials.
