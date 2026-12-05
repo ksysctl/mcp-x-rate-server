@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [1.7.0](https://github.com/ksysctl/mcp-x-rate-server/compare/v1.4.3...v1.7.0) (2026-12-05)
+
+
+### Features
+
+* add BCCR rate provider and failover ([#29](https://github.com/ksysctl/mcp-x-rate-server/issues/29)) ([75d594b](https://github.com/ksysctl/mcp-x-rate-server/commit/75d594bc8384df0e7fb8776c5c5cc81a73e918e0))
+
 ## [1.4.3](https://github.com/ksysctl/mcp-x-rate-server/compare/v1.4.2...v1.4.3) (2026-11-23)
 
 
