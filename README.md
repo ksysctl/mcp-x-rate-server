@@ -287,40 +287,39 @@ into it. Small changes are accumulated on a release branch:
 
 1. Create `release/vMAJOR.MINOR.PATCH`, for example `release/v1.5.0`.
 2. Merge feature/fix PRs into that release branch.
-3. Merge the final `release/*` PR into `main`.
-4. Release Please reads the `release/vMAJOR.MINOR.PATCH` version and creates or
-updates its automated release PR for that exact version.
-5. Merge the Release Please PR to create the tag, GitHub Release, and npm
-   publication.
+3. Update the package, lockfile, manifest, changelog, and canonical skill to
+   the release version.
+4. Merge the final `release/*` PR into `main` to create the `v<version>` tag,
+   GitHub Release, and npm publication.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) to determine
 the proposed version: `fix:` or `perf:` creates a patch release, `feat:`
 creates a minor release, and a breaking change creates a major release.
 The highest required bump across the release branch determines the version.
-Release Please remains the authoritative check for the final package version.
+The release branch name and package version must match exactly.
 
 Release tags use the standard `v<version>` format. Older
 `dgt-x-rate-mcp-v<version>` tags remain available for compatibility.
 
 `package.json` is the canonical package version. The MCP server reads that
 version for its initialize response instead of maintaining a separate value.
-Release Please updates the changelog, package lock/manifest, and canonical
-skill version; the README does not duplicate a current release number.
+Keep the package lock, release manifest, changelog, and canonical skill version
+synchronized with it; the README does not duplicate a current release number.
 
-The release configuration also updates the version in
-`skills/dgt-x-rate/SKILL.md`. Keep its tool instructions and examples
-synchronized with `get_usd_crc_rate` whenever its signature, response shape,
-or behavior changes. Keep the `.github/skills/dgt-x-rate/` discovery entry
-point aligned with the canonical skill.
+Keep `skills/dgt-x-rate/SKILL.md` synchronized with the release version and its
+tool instructions and examples synchronized with `get_usd_crc_rate` whenever
+its signature, response shape, or behavior changes. Keep the
+`.github/skills/dgt-x-rate/` discovery entry point aligned with the canonical
+skill.
 
 To enable publishing, publish the package once, then configure its npm
 **Trusted Publisher** to use GitHub Actions with organization/user `ksysctl`,
 repository `mcp-x-rate-server`, and workflow filename `release.yml`. Allow
 direct publishing in the trusted publisher settings. The initial npm publish
 is a one-time manual step; afterward the workflow uses OIDC, so no npm token
-needs to be stored in GitHub. Also enable **Allow GitHub Actions to create and
-approve pull requests** in the repository's Actions settings so Release Please
-can open release PRs.
+needs to be stored in GitHub. The workflow creates the GitHub Release and tag
+when a versioned release branch is merged, then publishes that tag to npm using
+OIDC.
 
 ## Project Structure
 
