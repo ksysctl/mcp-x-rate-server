@@ -102,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- Centralize currency, provider, date, rate-limit, and BCCR API identifiers.
 - Route feature and fix pull requests through the active release branch and keep release PR merges manual.
 - Standardize Release Please tags to `v<version>` and shorten generated release PR titles.
 - Synchronize `skills/dgt-x-rate/SKILL.md` with package releases.
