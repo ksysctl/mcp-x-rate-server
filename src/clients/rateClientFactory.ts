@@ -6,7 +6,14 @@ import type {
   RateConfiguration,
   RateProvider,
 } from "../types/base.js";
+import { ClientLogger } from "./clientLogger.js";
 
+/**
+ * Converts an unknown thrown value to a readable message.
+ *
+ * @param error - Value thrown by a provider request.
+ * @returns The error message or a string representation of the value.
+ */
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -17,15 +24,25 @@ function describeError(error: unknown): string {
  * fallback is enabled and the primary request fails.
  */
 export class RateClientFactory {
+  /**
+   * Creates the configured provider client.
+   *
+   * @param provider - Provider to instantiate.
+   * @param configuration - Validated provider configuration.
+   * @returns A client configured for the requested provider.
+   */
   private createProvider(
     provider: RateProvider,
     configuration: RateConfiguration
   ): ExchangeRateClient {
     if (provider === "dgt") {
-      return new DgtClient(configuration.clients.dgt.baseUrl);
+      return new DgtClient(configuration.clients.dgt.baseUrl, configuration.debug);
     }
 
-    return new BccrClient(configuration.clients.bccr);
+    return new BccrClient({
+      ...configuration.clients.bccr,
+      debug: configuration.debug,
+    });
   }
 
   /**
@@ -37,6 +54,14 @@ export class RateClientFactory {
    * @returns A normalized exchange-rate client that preserves provider identity.
    */
   public create(configuration: RateConfiguration): ExchangeRateClient {
+    const logger = new ClientLogger("RateClientFactory", configuration.debug);
+
+    logger.debug("Rate client configured", {
+      primary: configuration.primary,
+      fallbackEnabled: configuration.fallback.enabled,
+      fallbackProvider: configuration.fallback.provider,
+    });
+
     const primary = this.createProvider(configuration.primary, configuration);
 
     if (!configuration.fallback.enabled) {
@@ -47,17 +72,59 @@ export class RateClientFactory {
 
     return {
       getUsdToCrcRate: async (date?: string): Promise<ExchangeRateResult> => {
+        let primaryError: unknown;
+
+        logger.debug("Trying primary provider", {
+          provider: configuration.primary,
+          requestedDate: date ?? "current",
+        });
+
         try {
-          return await primary.getUsdToCrcRate(date);
-        } catch (primaryError) {
-          try {
-            return await fallback.getUsdToCrcRate(date);
-          } catch (fallbackError) {
-            throw new Error(
-              `Primary provider ${configuration.primary} failed: ${describeError(primaryError)}. ` +
-                `Fallback provider ${configuration.fallback.provider} failed: ${describeError(fallbackError)}`
-            );
-          }
+          const result = await primary.getUsdToCrcRate(date);
+
+          logger.debug("Primary provider succeeded", {
+            provider: result.provider,
+            requestedDate: result.date,
+          });
+
+          return result;
+        } catch (error) {
+          // Retain the primary failure to report both causes if fallback also fails.
+          primaryError = error;
+          logger.log("error", "Primary provider failed", {
+            provider: configuration.primary,
+            requestedDate: date ?? "current",
+            error: describeError(error),
+          });
+        }
+
+        logger.debug("Trying fallback provider", {
+          provider: configuration.fallback.provider,
+          requestedDate: date ?? "current",
+        });
+
+        try {
+          const result = await fallback.getUsdToCrcRate(date);
+
+          logger.debug("Fallback provider succeeded", {
+            provider: result.provider,
+            requestedDate: result.date,
+          });
+
+          return result;
+        } catch (fallbackError) {
+          const errorMessage =
+            `Primary provider ${configuration.primary} failed: ${describeError(primaryError)}. ` +
+            `Fallback provider ${configuration.fallback.provider} failed: ${describeError(fallbackError)}`;
+
+          logger.log("error", "Both providers failed", {
+            requestedDate: date ?? "current",
+            error: errorMessage,
+          });
+
+          throw new Error(
+            errorMessage
+          );
         }
       },
     };

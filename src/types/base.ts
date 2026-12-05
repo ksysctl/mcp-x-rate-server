@@ -33,6 +33,8 @@ export type RateProvider = "dgt" | "bccr";
  * Runtime settings for provider selection, fallback, URLs, and credentials.
  */
 export interface RateConfiguration {
+  /** Enables provider request lifecycle and failure diagnostics on stderr. */
+  debug: boolean;
   primary: RateProvider;
   fallback: {
     enabled: boolean;

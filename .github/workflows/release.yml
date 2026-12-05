@@ -98,42 +98,6 @@ jobs:
             --manifest-file .release-please-manifest.json \
             --release-as "$RELEASE_VERSION"
 
-      - name: Assign release PRs to ksysctl
-        if: steps.release.outputs.prs_created == 'true'
-        uses: actions/github-script@v8
-        env:
-          PULL_REQUESTS: ${{ steps.release.outputs.prs }}
-        with:
-          script: |
-            const pullRequests = JSON.parse(process.env.PULL_REQUESTS ?? "[]");
-
-            for (const pullRequest of pullRequests) {
-              await github.rest.issues.addAssignees({
-                ...context.repo,
-                issue_number: pullRequest.number,
-                assignees: ["ksysctl"],
-              });
-            }
-
-      - name: Assign CLI-created release PR
-        if: steps.release-source.outputs.authorized == 'true' && steps.release-source.outputs.version != ''
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const prs = await github.rest.pulls.list({
-              ...context.repo,
-              state: "open",
-              head: "ksysctl:release-please--branches--main--components--dgt-x-rate-mcp",
-            });
-
-            for (const pullRequest of prs.data) {
-              await github.rest.issues.addAssignees({
-                ...context.repo,
-                issue_number: pullRequest.number,
-                assignees: ["ksysctl"],
-              });
-            }
-
   publish:
     needs: release-please
     if: >-

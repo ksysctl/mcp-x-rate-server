@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -6,12 +7,35 @@ import { handleGetUsdToCrcRate } from "./helpers/getUsdToCrcRate.js";
 import { loadRateConfiguration } from "./settings/rateConfiguration.js";
 import { RateClientFactory } from "./clients/rateClientFactory.js";
 
-const server = new McpServer({
-  name: "dgt-x-rate-mcp",
-  version: "1.0.0",
-});
+/**
+ * Reads the package version used by Release Please as the canonical version.
+ *
+ * @returns The package version string.
+ * @throws {Error} When package metadata cannot be read or has no version.
+ */
+function getPackageVersion(): string {
+  // The compiled entry point is in build/src, two levels below package.json.
+  const packageData: unknown = JSON.parse(
+    readFileSync(new URL("../../package.json", import.meta.url), "utf8")
+  );
+
+  if (
+    typeof packageData !== "object" ||
+    packageData === null ||
+    !("version" in packageData) ||
+    typeof packageData.version !== "string"
+  ) {
+    throw new Error("Package metadata does not contain a valid version");
+  }
+
+  return packageData.version;
+}
 
 async function main(): Promise<void> {
+  const server = new McpServer({
+    name: "dgt-x-rate-mcp",
+    version: getPackageVersion(),
+  });
   const rateClient = new RateClientFactory().create(loadRateConfiguration());
 
   server.registerTool(
