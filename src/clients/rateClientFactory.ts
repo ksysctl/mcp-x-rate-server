@@ -7,6 +7,12 @@ import type {
   RateProvider,
 } from "../types/base.js";
 
+/**
+ * Converts an unknown thrown value to a readable message.
+ *
+ * @param error - Value thrown by a provider request.
+ * @returns The error message or a string representation of the value.
+ */
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -17,6 +23,13 @@ function describeError(error: unknown): string {
  * fallback is enabled and the primary request fails.
  */
 export class RateClientFactory {
+  /**
+   * Creates the configured provider client.
+   *
+   * @param provider - Provider to instantiate.
+   * @param configuration - Validated provider configuration.
+   * @returns A client configured for the requested provider.
+   */
   private createProvider(
     provider: RateProvider,
     configuration: RateConfiguration
@@ -47,17 +60,22 @@ export class RateClientFactory {
 
     return {
       getUsdToCrcRate: async (date?: string): Promise<ExchangeRateResult> => {
+        let primaryError: unknown;
+
         try {
           return await primary.getUsdToCrcRate(date);
-        } catch (primaryError) {
-          try {
-            return await fallback.getUsdToCrcRate(date);
-          } catch (fallbackError) {
-            throw new Error(
-              `Primary provider ${configuration.primary} failed: ${describeError(primaryError)}. ` +
-                `Fallback provider ${configuration.fallback.provider} failed: ${describeError(fallbackError)}`
-            );
-          }
+        } catch (error) {
+          // Retain the primary failure to report both causes if fallback also fails.
+          primaryError = error;
+        }
+
+        try {
+          return await fallback.getUsdToCrcRate(date);
+        } catch (fallbackError) {
+          throw new Error(
+            `Primary provider ${configuration.primary} failed: ${describeError(primaryError)}. ` +
+              `Fallback provider ${configuration.fallback.provider} failed: ${describeError(fallbackError)}`
+          );
         }
       },
     };

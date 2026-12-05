@@ -23,10 +23,22 @@ export class DgtClient implements ExchangeRateClient {
    */
   public constructor(private readonly baseUrl: string = DGT_BASE_URL) {}
 
+  /**
+   * Checks whether an unknown value is a non-array object.
+   *
+   * @param value - Value to inspect.
+   * @returns `true` when the value can be safely read as an object.
+   */
   private isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
+  /**
+   * Validates the optional fields in a DGT rate item.
+   *
+   * @param value - Value to validate.
+   * @returns `true` when the value matches the DGT rate item shape.
+   */
   private isDgtRateItem(value: unknown): value is DgtRateItem {
     return (
       this.isRecord(value) &&
@@ -35,10 +47,22 @@ export class DgtClient implements ExchangeRateClient {
     );
   }
 
+  /**
+   * Validates either supported representation of a DGT rate value.
+   *
+   * @param value - Value to validate.
+   * @returns `true` for a numeric rate or a structured DGT rate item.
+   */
   private isDgtRateValue(value: unknown): value is number | DgtRateItem {
     return typeof value === "number" || this.isDgtRateItem(value);
   }
 
+  /**
+   * Validates the optional fields in a DGT historical response entry.
+   *
+   * @param value - Value to validate.
+   * @returns `true` when the value matches the historical entry shape.
+   */
   private isDgtHistoricEntry(value: unknown): value is DgtHistoricEntry {
     return (
       this.isRecord(value) &&
@@ -48,12 +72,24 @@ export class DgtClient implements ExchangeRateClient {
     );
   }
 
+  /**
+   * Gets today's date using Costa Rica's local calendar date.
+   *
+   * @returns The current date in `YYYY-MM-DD` format.
+   */
   private getCostaRicaToday(): string {
     return new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Costa_Rica",
     }).format(new Date());
   }
 
+  /**
+   * Extracts a finite numeric rate from either supported DGT value shape.
+   *
+   * @param field - Rate value from the DGT response.
+   * @returns The parsed numeric rate.
+   * @throws {Error} When the field does not contain a finite numeric rate.
+   */
   private extractNumericRate(field: number | DgtRateItem | undefined): number {
     if (typeof field === "number" && Number.isFinite(field)) return field;
 
@@ -68,6 +104,13 @@ export class DgtClient implements ExchangeRateClient {
     throw new Error("Unexpected response structure from DGT API");
   }
 
+  /**
+   * Validates and projects the current-rate response fields.
+   *
+   * @param payload - Untrusted JSON response from DGT.
+   * @returns The validated current-rate response.
+   * @throws {Error} When the payload or either provided rate field is malformed.
+   */
   private parseCurrentResponse(payload: unknown): DgtCurrentResponse {
     if (!this.isRecord(payload)) {
       throw new Error("Unexpected response structure from DGT API");
@@ -149,6 +192,7 @@ export class DgtClient implements ExchangeRateClient {
       };
     } else {
       const entries: unknown[] = Array.isArray(payload) ? payload : [];
+      // Prefer an exact date match; some historical responses omit the date.
       const entry = entries.find(
         (candidate): candidate is DgtHistoricEntry =>
           this.isDgtHistoricEntry(candidate) && candidate.fecha === date

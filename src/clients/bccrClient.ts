@@ -46,10 +46,22 @@ export class BccrClient implements ExchangeRateClient {
     this.sellingIndicatorId = options.sellingIndicatorId ?? 318;
   }
 
+  /**
+   * Checks whether an unknown value is a non-array object.
+   *
+   * @param value - Value to inspect.
+   * @returns `true` when the value can be safely read as an object.
+   */
   private isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
+  /**
+   * Validates and projects one point in a BCCR indicator series.
+   *
+   * @param value - Untrusted series point.
+   * @returns The normalized point, or `undefined` when its fields are malformed.
+   */
   private parseSeriesPoint(value: unknown): BccrSeriesPoint | undefined {
     if (!this.isRecord(value)) {
       return undefined;
@@ -76,6 +88,12 @@ export class BccrClient implements ExchangeRateClient {
     };
   }
 
+  /**
+   * Validates and projects one BCCR indicator and its series.
+   *
+   * @param value - Untrusted indicator object.
+   * @returns The normalized indicator, or `undefined` when its series is malformed.
+   */
   private parseIndicatorData(value: unknown): BccrIndicatorData | undefined {
     if (!this.isRecord(value) || !Array.isArray(value.series)) {
       return undefined;
@@ -101,6 +119,13 @@ export class BccrClient implements ExchangeRateClient {
     };
   }
 
+  /**
+   * Validates the BCCR API envelope and normalizes its indicator data.
+   *
+   * @param payload - Untrusted JSON response from BCCR.
+   * @returns The normalized series response.
+   * @throws {Error} When BCCR rejects the query or the response shape is invalid.
+   */
   private parseResponse(payload: unknown): BccrSeriesResponse {
     if (!this.isRecord(payload)) {
       throw new Error("Unexpected response structure from BCCR API");
@@ -134,12 +159,25 @@ export class BccrClient implements ExchangeRateClient {
     return { datos: data };
   }
 
+  /**
+   * Gets today's date using Costa Rica's local calendar date.
+   *
+   * @returns The current date in `YYYY-MM-DD` format.
+   */
   private getCostaRicaToday(): string {
     return new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Costa_Rica",
     }).format(new Date());
   }
 
+  /**
+   * Fetches one BCCR indicator value for a specific date.
+   *
+   * @param indicatorId - BCCR indicator identifier.
+   * @param date - Requested date in `YYYY-MM-DD` format.
+   * @returns The finite numeric value for the requested indicator and date.
+   * @throws {Error} When authentication, API retrieval, or response parsing fails.
+   */
   private async getIndicatorValue(indicatorId: number, date: string): Promise<number> {
     if (!this.token) {
       throw new Error("BCCR API token is missing; set BCCR_API_TOKEN to enable this provider");
@@ -148,6 +186,7 @@ export class BccrClient implements ExchangeRateClient {
     const url = new URL(
       `${this.baseUrl}/indicadoresEconomicos/${String(indicatorId)}/series`
     );
+    // The SDDE API expects slashes although the shared client contract uses hyphens.
     const apiDate = date.replaceAll("-", "/");
 
     url.search = new URLSearchParams({
@@ -173,6 +212,7 @@ export class BccrClient implements ExchangeRateClient {
 
     const payload: unknown = await response.json();
     const parsed = this.parseResponse(payload);
+    // Some responses omit the indicator code, so use the first returned series as a fallback.
     const indicator = parsed.datos?.find(
       (item) => item.codigoIndicador === String(indicatorId)
     ) ?? parsed.datos?.[0];
@@ -212,6 +252,7 @@ export class BccrClient implements ExchangeRateClient {
       return cached.data;
     }
 
+    // These indicator requests are independent, so fetch them concurrently.
     const [bid, selling] = await Promise.all([
       this.getIndicatorValue(this.bidIndicatorId, requestedDate),
       this.getIndicatorValue(this.sellingIndicatorId, requestedDate),
