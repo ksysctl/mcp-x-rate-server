@@ -9,6 +9,7 @@ import type {
   ExchangeRateClient,
   ExchangeRateResult,
 } from "../types/base.js";
+import { ClientLogger } from "./clientLogger.js";
 
 /**
  * Settings required to query BCCR's authenticated SDDE series API.
@@ -22,6 +23,8 @@ export interface BccrClientOptions {
   bidIndicatorId?: number;
   /** Indicator code for the selling rate. */
   sellingIndicatorId?: number;
+  /** Enables request lifecycle and failure diagnostics. */
+  debug?: boolean;
 }
 
 /**
@@ -33,6 +36,7 @@ export class BccrClient implements ExchangeRateClient {
   private readonly token: string;
   private readonly bidIndicatorId: number;
   private readonly sellingIndicatorId: number;
+  private readonly logger: ClientLogger;
 
   /**
    * Creates a BCCR client. The access token is never persisted by the client.
@@ -44,6 +48,7 @@ export class BccrClient implements ExchangeRateClient {
     this.token = options.token ?? process.env.BCCR_API_TOKEN?.trim() ?? "";
     this.bidIndicatorId = options.bidIndicatorId ?? 317;
     this.sellingIndicatorId = options.sellingIndicatorId ?? 318;
+    this.logger = new ClientLogger("BccrClient", options.debug ?? false);
   }
 
   /**
@@ -195,11 +200,22 @@ export class BccrClient implements ExchangeRateClient {
       idioma: "ES",
     }).toString();
 
+    this.logger.debug("Requesting indicator", {
+      indicatorId,
+      requestedDate: date,
+    });
+
     const response = await fetch(url, {
       headers: {
         Accept: "application/json",
         Authorization: `Bearer ${this.token}`,
       },
+    });
+
+    this.logger.debug("Upstream response received", {
+      indicatorId,
+      requestedDate: date,
+      status: response.status,
     });
 
     if (response.status === 429) {
@@ -243,16 +259,52 @@ export class BccrClient implements ExchangeRateClient {
    * @param date - Optional date in `YYYY-MM-DD` format. Omit for today's rate.
    * @returns The normalized bid and selling rates, tagged with provider `bccr`.
    * @throws {Error} When authentication, API retrieval, or rate parsing fails.
+   * @remarks Emits lifecycle diagnostics only when debug mode is enabled.
    */
   public async getUsdToCrcRate(date?: string): Promise<ExchangeRateResult> {
     const requestedDate = date ?? this.getCostaRicaToday();
+
+    this.logger.debug("Rate request started", {
+      requestedDate,
+    });
+
+    try {
+      return await this.fetchRate(requestedDate);
+    } catch (error) {
+      this.logger.log("error", "Rate request failed", {
+        requestedDate,
+        error: error instanceof Error ? error.message : String(error),
+      });
+
+      throw error;
+    }
+  }
+
+  /**
+   * Reads a valid cached rate or fetches and caches both BCCR indicators.
+   *
+   * @param requestedDate - Date to request in `YYYY-MM-DD` format.
+   * @returns The normalized USD/CRC rate.
+   * @throws {Error} When either indicator request or response parsing fails.
+   */
+  private async fetchRate(requestedDate: string): Promise<ExchangeRateResult> {
     const cached = this.cache.get(requestedDate);
 
     if (cached && cached.expiresAt > Date.now()) {
+      this.logger.debug("Returning cached rate", {
+        requestedDate,
+      });
+
       return cached.data;
     }
 
     // These indicator requests are independent, so fetch them concurrently.
+    this.logger.debug("Fetching purchase and selling indicators", {
+      requestedDate,
+      bidIndicatorId: this.bidIndicatorId,
+      sellingIndicatorId: this.sellingIndicatorId,
+    });
+
     const [bid, selling] = await Promise.all([
       this.getIndicatorValue(this.bidIndicatorId, requestedDate),
       this.getIndicatorValue(this.sellingIndicatorId, requestedDate),
@@ -269,6 +321,11 @@ export class BccrClient implements ExchangeRateClient {
     this.cache.set(requestedDate, {
       expiresAt: Date.now() + RATE_CACHE_TTL_MS,
       data: result,
+    });
+
+    this.logger.debug("Rate fetched and cached", {
+      requestedDate,
+      provider: result.provider,
     });
 
     return result;

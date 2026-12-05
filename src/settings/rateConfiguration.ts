@@ -7,6 +7,7 @@ import type { RateConfiguration, RateProvider } from "../types/base.js";
 const providerSchema = z.enum(["dgt", "bccr"]);
 
 const configurationShape = {
+  debug: z.boolean().default(false),
   primary: providerSchema,
   fallback: z
     .object({
@@ -100,6 +101,7 @@ export function loadRateConfiguration(): RateConfiguration {
   const fileConfig = configurationSchema.parse(rawConfig);
   const configWithEnvironment = {
     ...fileConfig,
+    debug: getEnvironmentBoolean("RATE_DEBUG", fileConfig.debug),
     primary: getEnvironmentProvider("RATE_PRIMARY_PROVIDER", fileConfig.primary),
     fallback: {
       ...fileConfig.fallback,

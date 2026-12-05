@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { describe, it } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -36,6 +37,21 @@ function isTextContent(value: unknown): value is { type: "text"; text: string } 
     value.type === "text" &&
     typeof value.text === "string"
   );
+}
+
+function getPackageVersion(): string {
+  const packageData: unknown = JSON.parse(
+    readFileSync(new URL("../../package.json", import.meta.url), "utf8")
+  );
+
+  if (
+    !isRecord(packageData) ||
+    typeof packageData.version !== "string"
+  ) {
+    throw new Error("Package metadata does not contain a valid version");
+  }
+
+  return packageData.version;
 }
 
 void describe("MCP server end-to-end", () => {
@@ -84,7 +100,7 @@ void describe("MCP server end-to-end", () => {
 
       assert.ok(serverVersion);
       assert.equal(serverVersion.name, "dgt-x-rate-mcp");
-      assert.equal(serverVersion.version, "1.0.0");
+      assert.equal(serverVersion.version, getPackageVersion());
 
       const { tools } = await client.listTools();
       const tool = tools.find((candidate) => candidate.name === "get_usd_crc_rate");

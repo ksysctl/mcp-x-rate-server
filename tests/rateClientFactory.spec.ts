@@ -4,6 +4,7 @@ import { RateClientFactory } from "../src/clients/rateClientFactory.js";
 import type { RateConfiguration } from "../src/types/base.js";
 
 const config: RateConfiguration = {
+  debug: false,
   primary: "bccr",
   fallback: {
     enabled: true,
@@ -59,6 +60,29 @@ void describe("RateClientFactory", () => {
       bid: 502.5,
       selling: 509,
     });
+  });
+
+  void it("enables client diagnostics from configuration", async () => {
+    const stderrWrite = mock.method(process.stderr, "write", () => true);
+    mock.method(console, "error", () => undefined);
+    void mock.method(globalThis, "fetch", () =>
+      new Response(
+        JSON.stringify({
+          compra: { fecha: "2026-10-15", valor: 502.5 },
+          venta: { fecha: "2026-10-15", valor: 509 },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const rateClient = new RateClientFactory().create({
+      ...config,
+      debug: true,
+    });
+
+    await rateClient.getUsdToCrcRate();
+
+    assert.ok(stderrWrite.mock.callCount() > 0);
   });
 
   void it("returns primary provider errors directly when fallback is disabled", async () => {
