@@ -20,6 +20,15 @@ void describe("rate configuration", () => {
         process.env[name] = "";
       }
 
+      const defaults = loadRateConfiguration();
+
+      assert.equal(defaults.primary, "dgt");
+      assert.deepEqual(defaults.fallback, {
+        enabled: true,
+        provider: "bccr",
+      });
+      assert.equal(defaults.clients.bccr.token, "");
+
       process.env.RATE_PRIMARY_PROVIDER = "bccr";
       process.env.RATE_FALLBACK_PROVIDER = "dgt";
       process.env.RATE_FALLBACK_ENABLED = "true";

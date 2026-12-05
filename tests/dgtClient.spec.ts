@@ -42,6 +42,7 @@ void describe("dgtClient", () => {
       date: "2026-11-21",
       currency: "USD",
       targetCurrency: "CRC",
+      provider: "dgt",
       bid: 505.12,
       selling: 511.45,
     });

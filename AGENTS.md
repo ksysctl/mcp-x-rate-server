@@ -21,9 +21,11 @@
 - **Never use `console.log()`**: `stdout` is reserved for JSON-RPC frames. Use `console.error()` only (enforced by ESLint `no-console`).
 - **Provider clients**: Implement and maintain upstream API behavior in `src/clients/`. Keep provider-specific parsing in its client; both clients must normalize results to the shared `ExchangeRateResult` shape in `src/types/base.ts`.
 - **Provider selection and failover**: Use `src/clients/rateClientFactory.ts` to select the configured primary provider and optional fallback. Preserve DGT as the default primary and leave fallback disabled unless configuration enables it.
+- **User rate requests**: For a live or historical rate, use the configured `get_usd_crc_rate` MCP tool when available. If the user explicitly asks for direct client use, use `RateClientFactory` with `loadRateConfiguration()` or the specifically requested provider client; do not replace either path with a raw HTTP request. Never choose DGT or BCCR from the repository name, skill name, or remembered defaults. If the requested tool/client path is unavailable, report that rather than silently switching modes. Report the returned `provider` field as the source for a successful result.
+- **Effective configuration**: The selected MCP server's environment can override `config/settings.json`, including through `MCP_RATE_CONFIG_PATH`, `RATE_PRIMARY_PROVIDER`, and fallback variables. Never claim which provider will be used until you inspect the active configuration or the tool result. The factory tries the primary first, then the configured fallback only when fallback is enabled; with fallback disabled, return the error.
 - **Provider caching**: Keep in-memory TTL caching in each provider client to avoid redundant upstream API calls.
-- **BCCR authentication**: Send the SDDE API credential as a Bearer token from `BCCR_API_TOKEN`. The default is empty; never save credentials in `config/rate-config.json` or commit them.
-- **Configuration precedence**: `config/rate-config.json` supplies non-secret provider and fallback defaults. `src/settings/rateConfiguration.ts` validates it and applies environment overrides; preserve support for `MCP_RATE_CONFIG_PATH`, `RATE_PRIMARY_PROVIDER`, `RATE_FALLBACK_ENABLED`, `RATE_FALLBACK_PROVIDER`, `DGT_BASE_URL`, `BCCR_BASE_URL`, and `BCCR_API_TOKEN`.
+- **BCCR authentication**: Send the SDDE API credential as a Bearer token from `BCCR_API_TOKEN`. The default is empty; never save credentials in `config/settings.json` or commit them.
+- **Configuration precedence**: `config/settings.json` supplies non-secret provider and fallback defaults. `src/settings/rateConfiguration.ts` validates it and applies environment overrides; preserve support for `MCP_RATE_CONFIG_PATH`, `RATE_PRIMARY_PROVIDER`, `RATE_FALLBACK_ENABLED`, `RATE_FALLBACK_PROVIDER`, `DGT_BASE_URL`, `BCCR_BASE_URL`, and `BCCR_API_TOKEN`.
 - **Graceful tool errors**: Catch errors inside MCP tool handlers and return `{ content: [{ type: "text", text: "..." }], isError: true }`.
 - **Unit tests required**: Every new client method or tool change must include mocked unit tests in `tests/`.
 
@@ -31,7 +33,7 @@
 
 ```text
 ├── config/
-│   └── rate-config.json          # Non-secret provider and fallback defaults
+│   └── settings.json             # Non-secret provider and fallback defaults
 ├── src/
 │   ├── clients/
 │   │   ├── bccrClient.ts         # BCCR SDDE API client and response normalization
@@ -55,4 +57,4 @@
 
 ## Agent Skill
 
-Keep `skills/dgt-x-rate/SKILL.md` synchronized with the package version whenever a release is made, and update its tool instructions and examples whenever the `get_usd_crc_rate` signature changes.
+Keep `skills/dgt-x-rate/SKILL.md` synchronized with the package version whenever a release is made, and update its tool instructions and examples whenever the `get_usd_crc_rate` signature or response shape changes. The Copilot-discoverable entry point is `.github/skills/dgt-x-rate/SKILL.md`; keep its instructions aligned with the canonical skill.

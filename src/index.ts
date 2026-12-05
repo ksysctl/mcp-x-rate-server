@@ -18,7 +18,7 @@ async function main(): Promise<void> {
     "get_usd_crc_rate",
     {
       description:
-        "Get the official Costa Rica USD to CRC (Colones) bid (compra) and selling (venta) exchange rate from the configured provider for today or a specific date.",
+        "Get the official Costa Rica USD to CRC (Colones) bid (compra) and selling (venta) exchange rate for today or a specific date, including which provider (DGT or BCCR) supplied it.",
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,

@@ -107,7 +107,7 @@ export class DgtClient implements ExchangeRateClient {
    * Fetches the current or historical USD/CRC exchange rate.
    *
    * @param date - Optional date in `YYYY-MM-DD` format. Omit it to fetch today's rate.
-   * @returns The normalized bid and selling exchange rates.
+   * @returns The normalized bid and selling rates, tagged with provider `dgt`.
    * @throws {Error} When the DGT API request fails or returns unexpected or unavailable data.
    */
   public async getUsdToCrcRate(date?: string): Promise<ExchangeRateResult> {
@@ -143,6 +143,7 @@ export class DgtClient implements ExchangeRateClient {
         date: data.venta?.fecha ?? data.compra?.fecha ?? this.getCostaRicaToday(),
         currency: "USD",
         targetCurrency: "CRC",
+        provider: "dgt",
         bid: this.extractNumericRate(data.compra),
         selling: this.extractNumericRate(data.venta),
       };
@@ -164,6 +165,7 @@ export class DgtClient implements ExchangeRateClient {
         date: entry.fecha ?? date,
         currency: "USD",
         targetCurrency: "CRC",
+        provider: "dgt",
         bid: this.extractNumericRate(entry.compra),
         selling: this.extractNumericRate(entry.venta),
       };

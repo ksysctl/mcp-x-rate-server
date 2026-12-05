@@ -15,7 +15,8 @@ export interface RateToolResult {
  *
  * @param date - Optional date in `YYYY-MM-DD` format.
  * @param client - Optional configured primary/fallback rate client.
- * @returns An MCP text result, or an error result when the rate cannot be fetched.
+ * @returns An MCP text result containing the actual provider, or an error
+ * result when the rate cannot be fetched.
  */
 export async function handleGetUsdToCrcRate(
   date?: string,

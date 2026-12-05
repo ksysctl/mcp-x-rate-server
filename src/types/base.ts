@@ -1,10 +1,12 @@
 /**
- * Normalized USD/CRC exchange rate returned by any configured provider.
+ * Normalized USD/CRC exchange rate returned by a provider client.
  */
 export interface ExchangeRateResult {
   date: string;
   currency: "USD";
   targetCurrency: "CRC";
+  /** Provider that returned this result, including after factory fallback. */
+  provider: RateProvider;
   bid: number;     // Compra
   selling: number; // Venta
 }
@@ -13,6 +15,12 @@ export interface ExchangeRateResult {
  * Common contract implemented by all exchange-rate providers.
  */
 export interface ExchangeRateClient {
+  /**
+   * Fetches today's or a historical USD/CRC rate from this provider.
+   *
+   * @param date - Optional date in `YYYY-MM-DD` format.
+   * @returns The normalized rate, including the provider that returned it.
+   */
   getUsdToCrcRate(date?: string): Promise<ExchangeRateResult>;
 }
 
@@ -28,6 +36,7 @@ export interface RateConfiguration {
   primary: RateProvider;
   fallback: {
     enabled: boolean;
+    /** Must differ from `primary`, even when fallback is disabled. */
     provider: RateProvider;
   };
   clients: {

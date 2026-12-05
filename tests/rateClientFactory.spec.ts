@@ -55,6 +55,7 @@ void describe("RateClientFactory", () => {
       date: "2026-10-15",
       currency: "USD",
       targetCurrency: "CRC",
+      provider: "dgt",
       bid: 502.5,
       selling: 509,
     });

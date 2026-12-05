@@ -85,8 +85,9 @@ function getEnvironmentBoolean(name: string, current: boolean): boolean {
 }
 
 /**
- * Loads provider defaults from the shipped JSON file and applies environment
- * overrides. Authentication tokens are read from the environment only.
+ * Loads provider defaults from the JSON file and applies environment
+ * overrides. It rejects invalid primary/fallback combinations. Authentication
+ * tokens are read from the environment only.
  *
  * @returns Validated provider, fallback, and endpoint settings.
  */
@@ -94,7 +95,7 @@ export function loadRateConfiguration(): RateConfiguration {
   const configuredPath = process.env.MCP_RATE_CONFIG_PATH?.trim();
   const configPath = configuredPath
     ? resolve(configuredPath)
-    : fileURLToPath(new URL("../../../config/rate-config.json", import.meta.url));
+    : fileURLToPath(new URL("../../../config/settings.json", import.meta.url));
   const rawConfig: unknown = JSON.parse(readFileSync(configPath, "utf8"));
   const fileConfig = configurationSchema.parse(rawConfig);
   const configWithEnvironment = {

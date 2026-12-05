@@ -12,8 +12,9 @@ function describeError(error: unknown): string {
 }
 
 /**
- * Builds a normalized rate client from provider settings, including optional
- * failover to a secondary provider.
+ * Builds a normalized rate client from provider settings. It tries the
+ * configured primary first and uses the configured secondary only when
+ * fallback is enabled and the primary request fails.
  */
 export class RateClientFactory {
   private createProvider(
@@ -29,10 +30,11 @@ export class RateClientFactory {
 
   /**
    * Creates a client that uses the configured primary provider and, if enabled,
-   * retries failed requests through the configured fallback provider.
+   * retries failed requests through the configured fallback provider. The
+   * returned result identifies whichever provider succeeded.
    *
    * @param configuration - Validated provider configuration.
-   * @returns A normalized exchange-rate client.
+   * @returns A normalized exchange-rate client that preserves provider identity.
    */
   public create(configuration: RateConfiguration): ExchangeRateClient {
     const primary = this.createProvider(configuration.primary, configuration);

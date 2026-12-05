@@ -1,7 +1,7 @@
 {
   "primary": "dgt",
   "fallback": {
-    "enabled": false,
+    "enabled": true,
     "provider": "bccr"
   },
   "clients": {

@@ -6,52 +6,82 @@ A Model Context Protocol (MCP) server built with TypeScript that fetches officia
 
 - **Current & Historical Rates**: Retrieves today's USD/CRC exchange rate or looks up any historical date (`YYYY-MM-DD`).
 - **Provider Selection & Failover**: Uses the configured primary provider and can optionally fail over to the other provider.
+- **Provider Transparency**: Every successful result identifies the provider that actually returned the rate, including after failover.
 - **Built-in Caching**: Each provider client uses a 15-minute in-memory TTL cache to avoid redundant API calls.
 - **Timezone-Aware**: Defaults to Costa Rica local time (`America/Costa_Rica`) when resolving current dates.
 - **Strict TypeScript**: Built with ES modules, Zod schema validation, ESLint (`strictTypeChecked`), and Node's native test runner.
+
+## Choose how to use this repository
+
+There are three separate ways to use the rate functionality:
+
+1. **Direct client (no MCP):** Import `RateClientFactory` to use the configured
+   primary and optional fallback, or instantiate `DgtClient` / `BccrClient` to
+   call one provider directly. See [Direct client use](#direct-client-use-no-mcp).
+2. **MCP server:** Run this project as an MCP server and call
+   `get_usd_crc_rate` from an MCP client such as VS Code Copilot or Copilot CLI.
+   See [Run as an MCP server](#run-as-an-mcp-server).
+3. **`dgt-x-rate` Agent Skill:** The skill tells an agent to call the MCP tool;
+   it is not a provider client and does not start the MCP server. See
+   [Use the `dgt-x-rate` skill](#use-the-dgt-x-rate-skill).
+
+Do not infer which provider will be used from the project name or from this
+README. The effective configuration selects the primary, environment variables
+can override it, and the result's `provider` field tells you which API returned
+that particular rate.
 
 ## Available Tools
 
 ### `get_usd_crc_rate`
 
-Fetches the official USD to CRC bid and selling exchange rates.
+Fetches the official USD to CRC bid and selling exchange rates using the
+configured provider.
 
 **Parameters:**
 - `date` *(optional, string)*: Specific date in `YYYY-MM-DD` format (e.g., `2026-11-21`). Omit to fetch the current exchange rate.
 
-**Example Response:**
+**Successful response:**
 ```json
 {
   "date": "2026-11-21",
   "currency": "USD",
   "targetCurrency": "CRC",
+  "provider": "bccr",
   "bid": 505.12,
   "selling": 511.45
 }
 ```
 
-## Agent Skill
+`provider` is either `"dgt"` or `"bccr"` and identifies the API that returned
+the rates. If the tool returns an MCP error (`isError: true`), no successful
+rate was retrieved.
 
-The `skills/` directory contains the `dgt-x-rate` Agent Skill:
+## Use the `dgt-x-rate` skill
 
-```text
-skills/
-└── dgt-x-rate/
-    └── SKILL.md
-```
+The full skill instructions are in
+[`skills/dgt-x-rate/SKILL.md`](skills/dgt-x-rate/SKILL.md). Copilot's project
+skill entry point is in [`.github/skills/dgt-x-rate/`](.github/skills/dgt-x-rate/);
+it directs the agent to those full instructions. In a supported Copilot
+session, invoke `/dgt-x-rate` or ask for a rate and explicitly name the MCP
+server to use.
 
-[`skills/dgt-x-rate/SKILL.md`](skills/dgt-x-rate/SKILL.md) follows the open
-`SKILL.md` standard and can be used with Claude Code, Cursor, and GitHub
-Copilot. To bundle it for upload, run the `package:skill` script from the
-repository root:
+The skill only provides instructions. You must still configure, start, and
+enable the MCP server and its `get_usd_crc_rate` tool. For a live request, use
+a prompt such as:
 
-```bash
-npm run package:skill
-```
+> Use `get_usd_crc_rate` on the BCCR test server for today's official USD/CRC
+> rates.
 
-The script in `package.json` creates `dist/skill/dgt-x-rate.zip` from
-`skills/dgt-x-rate/SKILL.md`. The skill source and generated zip are not
-included in the published npm package.
+In Copilot CLI, confirm `dgt-x-rate` appears in `/skills list`, confirm the
+intended server appears in `/mcp list`, then invoke `/dgt-x-rate` and name that
+server. This repository's `.github/skills/dgt-x-rate/` entry point makes the
+skill discoverable in a trusted workspace. If you use the canonical skill
+outside this repository, install it with the agent client's skill mechanism;
+for Copilot CLI, `copilot skill add --project ./skills/dgt-x-rate/SKILL.md`
+adds it to the project's recognized skill directory.
+
+The skill package can be created with `npm run package:skill`; it writes
+`dist/skill/dgt-x-rate.zip`.
 
 ## Upstream API Reference
 
@@ -65,27 +95,64 @@ that same `YYYY-MM-DD` value.
 
 The BCCR provider uses the authenticated [SDDE API](https://gee.bccr.fi.cr/indicadoreseconomicos/Documentos/DocumentosMetodologiasNotasTecnicas/Estandar_API_SDDE.pdf), querying the `indicadoresEconomicos/{codigo}/series` endpoint for the configured purchase and sale indicators (defaults: 317 and 318). It sends the access token as a Bearer token and requests the same date for both indicators.
 
-## Setup & Installation
+## Install
 
-**Prerequisites:** Node.js `>= 22`
+**Prerequisite:** Node.js `>= 22`.
+
+From a repository checkout, install dependencies and build the JavaScript:
 
 ```bash
-npm install
+npm ci
 npm run build
 ```
 
-## Client Configuration
+## Direct client use (no MCP)
 
-### npm / npx
-
-Run the published package directly:
+Use the configured provider and optional fallback directly from Node.js. This
+does not start an MCP server:
 
 ```bash
-npx -y dgt-x-rate-mcp
+node --input-type=module <<'NODE'
+import { RateClientFactory } from "./build/src/clients/rateClientFactory.js";
+import { loadRateConfiguration } from "./build/src/settings/rateConfiguration.js";
+
+const client = new RateClientFactory().create(loadRateConfiguration());
+const rate = await client.getUsdToCrcRate();
+process.stdout.write(`${JSON.stringify(rate, null, 2)}\n`);
+NODE
 ```
 
-For an MCP client that supports a local executable command, use `npx`
-instead of a workspace build:
+Pass a date to request a historical rate:
+`client.getUsdToCrcRate("2026-11-21")`. For direct use of only one provider,
+import and construct `DgtClient` or `BccrClient` from `build/src/clients/`.
+For example:
+
+```js
+import { DgtClient } from "./build/src/clients/dgtClient.js";
+
+const rate = await new DgtClient().getUsdToCrcRate();
+process.stdout.write(`${JSON.stringify(rate, null, 2)}\n`);
+```
+
+Constructing a provider client directly bypasses primary/fallback selection.
+`BccrClient` requires `BCCR_API_TOKEN`. Direct client methods return the same
+normalized result, including the actual `provider` field, and throw errors to
+the caller.
+
+These are internal modules in this repository, not a separately versioned
+public JavaScript library API. Use the MCP server interface when integrating
+with an MCP-compatible application.
+
+## Run as an MCP server
+
+The server exposes `get_usd_crc_rate` over stdio. The tool accepts an optional
+`date` in `YYYY-MM-DD` format; omit it for today's rate in the
+`America/Costa_Rica` timezone. Successful results include `provider`. On
+failure, the tool returns an MCP error (`isError: true`) rather than a rate.
+
+### Run the published package
+
+An MCP client can launch the published server with:
 
 ```json
 {
@@ -98,84 +165,67 @@ instead of a workspace build:
 }
 ```
 
-### VS Code (GitHub Copilot)
+### Run this checkout in VS Code
 
-Add the server to `.vscode/mcp.json`:
+The repository includes [`.vscode/mcp.json`](.vscode/mcp.json), with separate
+local DGT and BCCR test servers. Both disable fallback so the returned
+`provider` proves which upstream answered. The BCCR entry prompts for its token
+using a password input; the token is not saved in the file.
 
-```json
-{
-  "servers": {
-    "dgt-x-rate-mcp": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "dgt-x-rate-mcp"]
-    }
-  }
-}
-```
+1. Run `npm ci` and `npm run build` at the repository root.
+2. Open and trust the repository in VS Code.
+3. Run **MCP: List Servers** from the Command Palette.
+4. Start `dgt-x-rate-mcp-dgt-test` or `dgt-x-rate-mcp-bccr-test`. For BCCR,
+   provide a valid token when prompted.
+5. Open Copilot Chat in **Agent** mode, then enable `get_usd_crc_rate` for the
+   server you started.
+6. Ask for the rate and name that server, for example:
+   `Use get_usd_crc_rate on dgt-x-rate-mcp-bccr-test for today's USD/CRC rate`.
+7. Check the returned `provider` field. If the tool is unavailable, the server
+   fails to start, or it returns `isError: true`, report that failure; do not
+   make a direct HTTP request to a different provider.
 
-Then complete these setup steps:
-
-1. Open the workspace in VS Code and trust the workspace when prompted.
-2. Ensure Node.js 22 or newer is available in VS Code's terminal.
-3. Open the Command Palette (`Ctrl+Shift+P` or `Cmd+Shift+P`) and run
-   **MCP: List Servers**.
-4. Start or restart `dgt-x-rate-mcp`, and confirm that it reports a running
-   state.
-5. Open Copilot Chat and switch to **Agent** mode.
-6. Open the chat's tools/configuration menu and ensure
-   `get_usd_crc_rate` is enabled for the chat.
-7. Ask for a live or historical rate, for example:
-   `Use get_usd_crc_rate to get today's official USD/CRC bid and selling rates`.
-
-The server registration and tool availability are separate states. An enabled
-or registered server is not necessarily selected in every Copilot Chat session.
-If the tool is missing, run **MCP: List Servers** again and restart the
-server before retrying.
-
-To use the repository's DGT Agent Skill instead of calling the MCP tool
-explicitly:
-
-- The skill is available at `skills/dgt-x-rate/SKILL.md`.
-- Add the skill to a compatible agent or explicitly instruct the agent to use
-  it, if your Copilot/agent client supports manual skill selection.
-- Otherwise, open the workspace and ask in Agent mode for the official DGT
-  USD/CRC rate. The agent may discover and invoke the skill or MCP tool
-  automatically when the request matches.
-
-Forcing an explicit tool call with a prompt such as
-`Use get_usd_crc_rate for today's rate` is the most reliable way to test or
-require the MCP server. A skill is an instruction bundle: it does not become
-the MCP tool itself or start the server.
+Server registration and tool availability are separate. If the tool is
+missing, check **MCP: List Servers**, restart the intended server, and enable
+its tool in the chat's tool menu. These instructions use the checked-in
+workspace MCP configuration; do not assume that another MCP client has the
+same servers configured.
 
 ### GitHub Copilot CLI
 
-Copilot CLI does not read VS Code's `.vscode/mcp.json`. Register the server
-directly in your user configuration:
+Copilot CLI does not read VS Code's `.vscode/mcp.json`. Register the published
+server in your user configuration:
 
 ```bash
 copilot mcp add dgt-x-rate-mcp -- npx -y dgt-x-rate-mcp
 ```
 
-Alternatively, add it to the workspace's `.mcp.json` using the `mcpServers`
-format shown above. The workspace must be trusted for Copilot CLI to load that
-file. In an interactive CLI session, use `/mcp list` to check the connection
-and `/mcp get dgt-x-rate-mcp` to inspect the available tools.
-
-### Claude Desktop
-
-Add to your `claude_desktop_config.json`:
+Or configure the local build in the workspace `.mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "dgt-x-rate-mcp": {
       "command": "node",
-      "args": ["/absolute/path/to/dgt-x-rate-mcp/build/src/index.js"]
+      "args": ["build/src/index.js"]
     }
   }
 }
 ```
+
+Trust the workspace, then use `/mcp list` and `/mcp get dgt-x-rate-mcp` to
+confirm the server and tool are available. For BCCR, provide
+`BCCR_API_TOKEN` securely in the MCP server process environment. To explicitly
+use the skill, type `/dgt-x-rate` followed by your request and the configured
+server name.
+
+### Other MCP clients
+
+Configure the client's stdio server using the `mcpServers` JSON format shown
+above. For a local checkout, use command `node` and argument
+`build/src/index.js`; for the published package, use `npx` and arguments
+`-y`, `dgt-x-rate-mcp`. Set BCCR credentials only through the client's secure
+environment-variable mechanism.
 
 ## Development Scripts
 
@@ -187,22 +237,22 @@ Add to your `claude_desktop_config.json`:
 | `npm run check` | Runs linting, compilation, and unit tests in sequence |
 | `npm run package:skill` | Packages `skills/dgt-x-rate/SKILL.md` as `dist/skill/dgt-x-rate.zip` |
 
-## API Configuration
+## Provider configuration and fallback
 
-Provider defaults and failover policy are stored in
-[`config/rate-config.json`](config/rate-config.json). DGT is the primary
-provider by default to preserve existing behavior; BCCR is configured as a
-disabled fallback. Set `fallback.enabled` to `true` to enable it, or change
-`primary` to `bccr` and the fallback provider to `dgt` to make BCCR primary.
-Set `MCP_RATE_CONFIG_PATH` to load a different JSON configuration file.
-
-The JSON file contains non-secret settings only. BCCR authentication is read
-from `BCCR_API_TOKEN` (empty by default), never from the committed settings
-file. Environment variables override the JSON values:
+The active JSON file is [`config/settings.json`](config/settings.json),
+unless `MCP_RATE_CONFIG_PATH` points to another file. Read this file and the
+MCP server's environment before saying which provider is configured; do not
+infer it from the server name, skill name, or README. Environment variables
+override the corresponding JSON values. This includes variables in an MCP
+server entry's `env` object: for example, `"RATE_PRIMARY_PROVIDER": "dgt"` in
+`.mcp.json` makes DGT primary even if `config/settings.json` says `"primary":
+"bccr"`. If the MCP entry does not set that variable, the JSON setting remains
+in effect. The checked-in defaults use DGT as primary and BCCR as an enabled
+fallback:
 
 | Variable | Purpose |
 | :--- | :--- |
-| `MCP_RATE_CONFIG_PATH` | Path to an alternate provider configuration JSON file |
+| `MCP_RATE_CONFIG_PATH` | Load provider defaults from this alternate JSON file |
 | `RATE_PRIMARY_PROVIDER` | Override the primary provider (`dgt` or `bccr`) |
 | `RATE_FALLBACK_ENABLED` | Override failover setting (`true` or `false`) |
 | `RATE_FALLBACK_PROVIDER` | Override fallback provider (`dgt` or `bccr`) |
@@ -210,13 +260,29 @@ file. Environment variables override the JSON values:
 | `BCCR_BASE_URL` | Override BCCR SDDE API base URL |
 | `BCCR_API_TOKEN` | BCCR Bearer token; store it in the runtime environment only |
 
-For example, to enable BCCR with DGT as a fallback:
+`primary` is always tried first. If that request fails and
+`fallback.enabled` is `true`, the configured fallback provider is tried.
+When fallback is disabled, the primary error is returned as an MCP error. If
+both providers fail, the error describes both failures. The result's
+`provider` says which provider actually returned the rate.
+
+Configuration validation requires `primary` and `fallback.provider` to be
+different, including when fallback is disabled. Choose a distinct fallback
+provider in the JSON file or environment variables. If both are `bccr`, change
+`fallback.provider` to `dgt`; fallback may remain enabled or be disabled. After
+setting `BCCR_API_TOKEN` securely in the server process environment, these
+overrides select BCCR primary with DGT fallback:
 
 ```bash
-BCCR_API_TOKEN=your-token RATE_PRIMARY_PROVIDER=bccr \
-RATE_FALLBACK_PROVIDER=dgt RATE_FALLBACK_ENABLED=true \
+RATE_PRIMARY_PROVIDER=bccr RATE_FALLBACK_PROVIDER=dgt \
+RATE_FALLBACK_ENABLED=true \
 node build/src/index.js
 ```
+
+The JSON file must contain only non-secret settings. Never put
+`BCCR_API_TOKEN` in `config/settings.json`, an MCP config committed to Git,
+or source control. If configuration validation fails, correct the provider
+settings; the server will not silently choose another provider.
 
 ## Releases
 
@@ -226,7 +292,8 @@ into it. Small changes are accumulated on a release branch:
 1. Create `release/vMAJOR.MINOR.PATCH`, for example `release/v1.5.0`.
 2. Merge feature/fix PRs into that release branch.
 3. Merge the final `release/*` PR into `main`.
-4. Release Please reads the `release/vMAJOR.MINOR.PATCH` version and creates or updates its automated release PR for that exact version.
+4. Release Please reads the `release/vMAJOR.MINOR.PATCH` version and creates or
+updates its automated release PR for that exact version.
 5. Merge the Release Please PR to create the tag, GitHub Release, and npm
    publication.
 
@@ -240,8 +307,10 @@ Release tags use the standard `v<version>` format. Older
 `dgt-x-rate-mcp-v<version>` tags remain available for compatibility.
 
 The release configuration also updates the version in
-`skills/dgt-x-rate/SKILL.md`. Keep that file's tool instructions and examples
-synchronized with `get_usd_crc_rate` whenever its signature or behavior changes.
+`skills/dgt-x-rate/SKILL.md`. Keep its tool instructions and examples
+synchronized with `get_usd_crc_rate` whenever its signature, response shape,
+or behavior changes. Keep the `.github/skills/dgt-x-rate/` discovery entry
+point aligned with the canonical skill.
 
 To enable publishing, publish the package once, then configure its npm
 **Trusted Publisher** to use GitHub Actions with organization/user `ksysctl`,
@@ -255,19 +324,28 @@ can open release PRs.
 ## Project Structure
 
 ```text
+├── config/
+│   └── settings.json             # Non-secret provider and fallback defaults
 ├── src/
-│   ├── dgtClient.ts   # DgtClient class, response normalization, and per-instance TTL cache
-│   ├── constants.ts   # DGT API and cache constants
-│   ├── index.ts       # MCP server definition and stdio transport setup
-│   ├── types.ts       # Shared exchange-rate and DGT response types
-│   └── helpers/
-│       └── getUsdToCrcRate.ts # MCP tool result handling
-├── tests/
-│   ├── dgtClient.spec.ts
-│   └── mcpE2e.spec.ts
+│   ├── clients/
+│   │   ├── bccrClient.ts         # Authenticated BCCR client and normalization
+│   │   ├── dgtClient.ts          # DGT client and normalization
+│   │   └── rateClientFactory.ts  # Configured primary and optional fallback
+│   ├── helpers/
+│   │   └── getUsdToCrcRate.ts    # MCP tool result and error handling
+│   ├── settings/
+│   │   └── rateConfiguration.ts  # JSON validation and environment overrides
+│   ├── types/                    # Shared and provider-specific API types
+│   └── index.ts                  # MCP server registration and stdio transport
+├── tests/                        # Client, configuration, factory, and MCP tests
+├── .vscode/
+│   └── mcp.json                  # Local DGT/BCCR test server definitions
+├── .github/skills/
+│   ├── dgt-x-rate/SKILL.md       # Copilot-discoverable skill entry point
+│   └── test-mcp/SKILL.md         # Live MCP smoke-test steps
 ├── skills/
 │   └── dgt-x-rate/
-│       └── SKILL.md      # Agent Skill source; package with `npm run package:skill`
-├── AGENTS.md          # AI coding agent instructions and conventions
+│       └── SKILL.md              # Canonical skill; package with npm run package:skill
+├── AGENTS.md                     # Repository-wide coding and rate-use instructions
 └── package.json
 ```

@@ -201,7 +201,7 @@ export class BccrClient implements ExchangeRateClient {
    * USD/CRC response shape.
    *
    * @param date - Optional date in `YYYY-MM-DD` format. Omit for today's rate.
-   * @returns The normalized bid and selling exchange rates.
+   * @returns The normalized bid and selling rates, tagged with provider `bccr`.
    * @throws {Error} When authentication, API retrieval, or rate parsing fails.
    */
   public async getUsdToCrcRate(date?: string): Promise<ExchangeRateResult> {
@@ -220,6 +220,7 @@ export class BccrClient implements ExchangeRateClient {
       date: requestedDate,
       currency: "USD",
       targetCurrency: "CRC",
+      provider: "bccr",
       bid,
       selling,
     };
