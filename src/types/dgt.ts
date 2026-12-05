@@ -1,24 +1,22 @@
 /**
- * Normalized USD/CRC exchange rate returned by the DGT client.
+ * A DGT rate value, optionally accompanied by its date.
  */
-export interface ExchangeRateResult {
-  date: string;
-  currency: "USD";
-  targetCurrency: "CRC";
-  bid: number;     // Compra
-  selling: number; // Venta
-}
-
 export interface DgtRateItem {
   fecha?: string;
   valor?: number;
 }
 
+/**
+ * DGT's response for the current exchange rate.
+ */
 export interface DgtCurrentResponse {
   compra?: DgtRateItem;
   venta?: DgtRateItem;
 }
 
+/**
+ * A DGT historical exchange-rate response entry.
+ */
 export interface DgtHistoricEntry {
   fecha?: string;
   compra?: number | DgtRateItem;

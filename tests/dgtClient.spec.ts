@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
-import { DgtClient, dgtClient } from "../src/dgtClient.js";
+import { DgtClient, dgtClient } from "../src/clients/dgtClient.js";
 import { handleGetUsdToCrcRate } from "../src/helpers/getUsdToCrcRate.js";
 
 void describe("dgtClient", () => {
@@ -42,6 +42,7 @@ void describe("dgtClient", () => {
       date: "2026-11-21",
       currency: "USD",
       targetCurrency: "CRC",
+      provider: "dgt",
       bid: 505.12,
       selling: 511.45,
     });

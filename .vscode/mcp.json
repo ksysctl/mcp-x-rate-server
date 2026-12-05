@@ -1,0 +1,35 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "bccr-api-token",
+      "description": "BCCR API token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "dgt-x-rate-mcp-dgt-test": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/build/src/index.js"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "RATE_PRIMARY_PROVIDER": "dgt",
+        "RATE_FALLBACK_ENABLED": "false",
+        "RATE_FALLBACK_PROVIDER": "bccr"
+      }
+    },
+    "dgt-x-rate-mcp-bccr-test": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${workspaceFolder}/build/src/index.js"],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "RATE_PRIMARY_PROVIDER": "bccr",
+        "RATE_FALLBACK_ENABLED": "false",
+        "RATE_FALLBACK_PROVIDER": "dgt",
+        "BCCR_API_TOKEN": "${input:bccr-api-token}"
+      }
+    }
+  }
+}

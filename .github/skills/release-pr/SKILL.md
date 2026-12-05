@@ -28,7 +28,8 @@ When this skill is invoked:
 6. **Update the agent skill version**:
    - Release Please updates `skills/dgt-x-rate/SKILL.md` as an extra file.
    - When preparing changes manually or between releases, keep the `version` in that file synchronized with `package.json`.
-   - Keep the `get_usd_crc_rate` instructions and examples synchronized with the tool signature.
+   - Keep the `get_usd_crc_rate` instructions and examples synchronized with its signature and response shape.
+   - Keep `.github/skills/dgt-x-rate/SKILL.md` as a discoverable entry point that accurately directs agents to the canonical skill.
 7. **Stage and commit**:
    - Stage changes (`git add -A`) and verify no build artifacts (`build/`, `node_modules/`, `.env`) are staged.
    - Commit using **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`).
