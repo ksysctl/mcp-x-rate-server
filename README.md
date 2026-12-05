@@ -200,24 +200,15 @@ server in your user configuration:
 copilot mcp add dgt-x-rate-mcp -- npx -y dgt-x-rate-mcp
 ```
 
-Or configure the local build in the workspace `.mcp.json`:
+To register a local checkout instead, run `npm ci && npm run build`, then
+register its `node build/src/index.js` entry point with Copilot CLI. Configuration
+syntax and supported environment-variable settings are client-specific; consult
+`/mcp help` in Copilot CLI if needed.
 
-```json
-{
-  "mcpServers": {
-    "dgt-x-rate-mcp": {
-      "command": "node",
-      "args": ["build/src/index.js"]
-    }
-  }
-}
-```
-
-Trust the workspace, then use `/mcp list` and `/mcp get dgt-x-rate-mcp` to
-confirm the server and tool are available. For BCCR, provide
-`BCCR_API_TOKEN` securely in the MCP server process environment. To explicitly
-use the skill, type `/dgt-x-rate` followed by your request and the configured
-server name.
+Use `/mcp list` and `/mcp get dgt-x-rate-mcp` to confirm the server and tool
+are available. For BCCR, provide `BCCR_API_TOKEN` securely in the MCP server
+process environment. To explicitly use the skill, type `/dgt-x-rate` followed
+by your request and the configured server name.
 
 ### Other MCP clients
 
@@ -339,8 +330,10 @@ can open release PRs.
 ├── src/
 │   ├── clients/
 │   │   ├── bccrClient.ts         # Authenticated BCCR client and normalization
+│   │   ├── clientLogger.ts       # Optional stderr provider diagnostics
 │   │   ├── dgtClient.ts          # DGT client and normalization
 │   │   └── rateClientFactory.ts  # Configured primary and optional fallback
+│   ├── constants/                # Provider endpoints and shared cache TTL
 │   ├── helpers/
 │   │   └── getUsdToCrcRate.ts    # MCP tool result and error handling
 │   ├── settings/
