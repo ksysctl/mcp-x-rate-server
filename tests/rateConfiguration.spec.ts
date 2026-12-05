@@ -6,6 +6,7 @@ void describe("rate configuration", () => {
   void it("applies provider and credential environment overrides", () => {
     const names = [
       "MCP_RATE_CONFIG_PATH",
+      "RATE_DEBUG",
       "RATE_PRIMARY_PROVIDER",
       "RATE_FALLBACK_PROVIDER",
       "RATE_FALLBACK_ENABLED",
@@ -22,6 +23,7 @@ void describe("rate configuration", () => {
 
       const defaults = loadRateConfiguration();
 
+      assert.equal(defaults.debug, false);
       assert.equal(defaults.primary, "dgt");
       assert.deepEqual(defaults.fallback, {
         enabled: true,
@@ -29,6 +31,7 @@ void describe("rate configuration", () => {
       });
       assert.equal(defaults.clients.bccr.token, "");
 
+      process.env.RATE_DEBUG = "true";
       process.env.RATE_PRIMARY_PROVIDER = "bccr";
       process.env.RATE_FALLBACK_PROVIDER = "dgt";
       process.env.RATE_FALLBACK_ENABLED = "true";
@@ -37,6 +40,7 @@ void describe("rate configuration", () => {
 
       const configuration = loadRateConfiguration();
 
+      assert.equal(configuration.debug, true);
       assert.equal(configuration.primary, "bccr");
       assert.deepEqual(configuration.fallback, {
         enabled: true,

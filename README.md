@@ -253,12 +253,17 @@ fallback:
 | Variable | Purpose |
 | :--- | :--- |
 | `MCP_RATE_CONFIG_PATH` | Load provider defaults from this alternate JSON file |
+| `RATE_DEBUG` | Enable request lifecycle and failure diagnostics (`true` or `false`; default `false`) |
 | `RATE_PRIMARY_PROVIDER` | Override the primary provider (`dgt` or `bccr`) |
 | `RATE_FALLBACK_ENABLED` | Override failover setting (`true` or `false`) |
 | `RATE_FALLBACK_PROVIDER` | Override fallback provider (`dgt` or `bccr`) |
 | `DGT_BASE_URL` | Override DGT API base URL |
 | `BCCR_BASE_URL` | Override BCCR SDDE API base URL |
 | `BCCR_API_TOKEN` | BCCR Bearer token; store it in the runtime environment only |
+
+Set `"debug": true` in the active JSON file or set `RATE_DEBUG=true` to emit
+provider request, cache, failover, and error diagnostics to stderr. Debugging
+is off by default; diagnostics do not include API credentials or response bodies.
 
 `primary` is always tried first. If that request fails and
 `fallback.enabled` is `true`, the configured fallback provider is tried.
@@ -305,6 +310,11 @@ Release Please remains the authoritative check for the final package version.
 
 Release tags use the standard `v<version>` format. Older
 `dgt-x-rate-mcp-v<version>` tags remain available for compatibility.
+
+`package.json` is the canonical package version. The MCP server reads that
+version for its initialize response instead of maintaining a separate value.
+Release Please updates the changelog, package lock/manifest, and canonical
+skill version; the README does not duplicate a current release number.
 
 The release configuration also updates the version in
 `skills/dgt-x-rate/SKILL.md`. Keep its tool instructions and examples
