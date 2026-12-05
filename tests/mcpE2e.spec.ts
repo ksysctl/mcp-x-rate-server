@@ -66,6 +66,9 @@ void describe("MCP server end-to-end", () => {
       cwd: process.cwd(),
       env: {
         ...getDefaultEnvironment(),
+        RATE_PRIMARY_PROVIDER: "dgt",
+        RATE_FALLBACK_ENABLED: "false",
+        RATE_FALLBACK_PROVIDER: "bccr",
         DGT_BASE_URL: `http://127.0.0.1:${String(port)}`,
       },
     });
@@ -114,7 +117,7 @@ void describe("MCP server end-to-end", () => {
 
       assert.match(
         content.text,
-        /"date": "2026-10-15"[\s\S]*"bid": 502\.5[\s\S]*"selling": 509/
+        /"date": "2026-10-15"[\s\S]*"provider": "dgt"[\s\S]*"bid": 502\.5[\s\S]*"selling": 509/
       );
     } finally {
       await client.close();
