@@ -108,40 +108,45 @@ npm run build
 
 ## Direct client use (no MCP)
 
-Use the configured provider and optional fallback directly from Node.js. This
-does not start an MCP server:
+Install the package in your application.
 
 ```bash
-node --input-type=module <<'NODE'
-import { RateClientFactory } from "./build/src/clients/rateClientFactory.js";
-import { loadRateConfiguration } from "./build/src/settings/rateConfiguration.js";
-
-const client = new RateClientFactory().create(loadRateConfiguration());
-const rate = await client.getUsdToCrcRate();
-process.stdout.write(`${JSON.stringify(rate, null, 2)}\n`);
-NODE
+npm install dgt-x-rate-mcp
 ```
 
-Pass a date to request a historical rate:
-`client.getUsdToCrcRate("2026-11-21")`. For direct use of only one provider,
-import and construct `DgtClient` or `BccrClient` from `build/src/clients/`.
-For example:
+Import from the package root in a Node.js ESM application. Reuse the client
+across lookups to benefit from its in-memory cache.
 
 ```js
-import { DgtClient } from "./build/src/clients/dgtClient.js";
+import { RateClientFactory, loadRateConfiguration } from "dgt-x-rate-mcp";
 
-const rate = await new DgtClient().getUsdToCrcRate();
-process.stdout.write(`${JSON.stringify(rate, null, 2)}\n`);
+// Uses provider settings and environment overrides.
+const client = new RateClientFactory().create(loadRateConfiguration());
+const rate = await client.getUsdToCrcRate("2026-11-21");
 ```
 
-Constructing a provider client directly bypasses primary/fallback selection.
-`BccrClient` requires `BCCR_API_TOKEN`. Direct client methods return the same
-normalized result, including the actual `provider` field, and throw errors to
-the caller.
+Pass a date in `YYYY-MM-DD` format for a date-specific lookup, or omit it for
+the current rate. For a BCCR selling rate tied to a transaction date, set
+`BCCR_API_TOKEN` in the application process environment and use `BccrClient`
+directly to pin the provider.
 
-These are internal modules in this repository, not a separately versioned
-public JavaScript library API. Use the MCP server interface when integrating
-with an MCP-compatible application.
+```js
+import { BccrClient } from "dgt-x-rate-mcp";
+
+const bccr = new BccrClient();
+const { date, provider, selling } = await bccr.getUsdToCrcRate("2026-11-21");
+```
+
+The direct BCCR client rejects the lookup if either indicator is missing
+for the requested date. Catch errors in the application and surface the
+lookup failure. To pin DGT, instantiate `DgtClient` instead.
+
+The public ESM entry point also exports the `RateProvider` and `CurrencyCode`
+enums and the TypeScript types `BccrClientOptions`, `ExchangeRateClient`,
+`ExchangeRateResult`, and `RateConfiguration`. The settings loader reads the
+bundled defaults relative to the installed package. A relative path supplied
+through `MCP_RATE_CONFIG_PATH` is resolved from the application's working
+directory.
 
 ## Run as an MCP server
 
@@ -338,6 +343,7 @@ OIDC.
 │   ├── settings/
 │   │   └── rateConfiguration.ts  # JSON validation and environment overrides
 │   ├── types/                    # Shared and provider-specific API types
+│   ├── api.ts                    # Public ESM package entry point
 │   └── index.ts                  # MCP server registration and stdio transport
 ├── tests/                        # Client, configuration, factory, and MCP tests
 ├── .vscode/

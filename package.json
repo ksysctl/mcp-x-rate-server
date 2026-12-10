@@ -1,6 +1,6 @@
 {
   "name": "dgt-x-rate-mcp",
-  "version": "1.7.5",
+  "version": "1.8.0",
   "description": "An MCP server for official Costa Rican USD to CRC exchange rates",
   "license": "MIT",
   "repository": {
@@ -17,8 +17,15 @@
     "crc"
   ],
   "type": "module",
+  "types": "./build/src/api.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/src/api.d.ts",
+      "import": "./build/src/api.js"
+    }
+  },
   "files": [
-    "build/",
+    "build/src/",
     "config/settings.json",
     "README.md",
     "LICENSE"
@@ -36,6 +43,7 @@
     "test": "npm run build && node --test build/tests/**/*.spec.js",
     "check": "npm run lint && npm test",
     "package:skill": "mkdir -p dist/skill && zip -j -q dist/skill/dgt-x-rate.zip skills/dgt-x-rate/SKILL.md",
+    "prepack": "npm run build",
     "prepublishOnly": "npm run check"
   },
   "dependencies": {
