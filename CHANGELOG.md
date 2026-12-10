@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [Unreleased]
 
+## [1.8.0](https://github.com/ksysctl/mcp-x-rate-server/compare/v1.7.5...v1.8.0)
+
+### Added
+
+- Expose a typed ESM API for direct USD/CRC rate lookups, including date-specific BCCR selling rates, alongside the MCP executable.
+
 ## [1.7.5](https://github.com/ksysctl/mcp-x-rate-server/compare/v1.7.0...v1.7.5) (2026-12-05)
 
 ### Features
